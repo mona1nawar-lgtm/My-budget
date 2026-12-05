@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>وين راتبي؟ – مدير الراتب</title>
+<style>
+:root{--bg:#f6f7f4;--card:#fff;--tx:#1d2420;--mu:#6b756e;--ac:#1f7a5a;--ac2:#e8f3ee;--bd:#e3e7e2;--rd:#c0392b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121715;--card:#1b2220;--tx:#eaf0ec;--mu:#97a39b;--ac:#4cc79b;--ac2:#1f2f29;--bd:#2a3330;--rd:#ef7a6c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121715;--card:#1b2220;--tx:#eaf0ec;--mu:#97a39b;--ac:#4cc79b;--ac2:#1f2f29;--bd:#2a3330;--rd:#ef7a6c;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;line-height:1.6;padding-bottom:90px}
+.w{max-width:520px;margin:0 auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px;margin-bottom:12px}
+h1{font-size:20px;margin:4px 0 12px}h2{font-size:16px;margin:0 0 8px}
+.mu{color:var(--mu);font-size:13px}.big{font-size:32px;font-weight:700}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.bar{height:10px;background:var(--ac2);border-radius:9px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:var(--ac);border-radius:9px}
+input,select,textarea{width:100%;padding:12px;border:1px solid var(--bd);border-radius:12px;background:var(--bg);color:var(--tx);font:inherit;margin:4px 0 10px}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:12px 16px;background:var(--ac);color:#fff;font-weight:600;width:100%}
+button.s{background:var(--ac2);color:var(--ac);width:auto;padding:6px 12px}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--bd);display:flex;overflow:hidden;padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1 1 0;min-width:0;background:none;color:var(--mu);border-radius:0;padding:8px 0;font-size:10px;line-height:1.4;white-space:nowrap}
+nav button.on{color:var(--ac)}
+.it{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--bd)}
+.it:last-child{border:0}.pos{color:var(--ac)}.neg{color:var(--rd)}
+</style>
+</head>
+<body>
+<div class="w"><h1>💰 وين راتبي؟</h1><div id="v"></div></div>
+<nav id="nv"></nav>
+<script>
+const DC=[["بقالة وأكل","🛒","need"],["مطاعم وقهوة","☕","want"],["مواصلات وبنزين","⛽","need"],["تسوق","🛍️","want"],["ترفيه","🎮","want"],["اشتراكات","📱","want"],["صحة","💊","need"],["أخرى","📦","want"]];
+const TABS=[["home","📊","الرئيسية"],["fixed","🏠","الشهرية"],["daily","🛒","اليومية"],["sav","🏦","الادخار"],["inv","📈","الاستثمار"],["alloc","🧮","التقسيم"],["review","📝","المراجعة"]];
+const AL=["ادخار","استثمار","طوارئ","ترفيه ومرن"];
+let S={salary:0,goal:20,start:"2026-12",pd:27,alloc:[40,30,20,10],daily:[],fixed:[],sav:[],inv:[],notes:{}};
+try{const r=JSON.parse(localStorage.getItem("masroufi")||"null");if(r){S=Object.assign(S,r);if(r.exp&&!r.daily)S.daily=r.exp;if(r.inst&&!r.fixed)S.fixed=r.inst.map(i=>({id:i.id,name:i.name,a:i.m,n:i.n}))}}catch(e){}
+if(!S.v){S.start="2026-12";S.v=1}
+const cyc=d=>{let y=+d.slice(0,4),m=+d.slice(5,7);if(+d.slice(8,10)<(S.pd||27)){m--;if(m<1){m=12;y--}}return y+"-"+String(m).padStart(2,"0")};
+let tab="home",vm=(n=>n<S.start?S.start:n)(cyc(new Date().toISOString().slice(0,10))),E=null;
+const eo=k=>E&&E.k===k?S[k].find(x=>x.id===E.id):null;
+function ed(k,id){E={k,id};D=null;render();scrollTo(0,0)}
+function cancelE(){E=null;render()}
+let D=null;
+const dl=(k,id)=>D&&D.k===k&&D.id===id?`<button class="s" style="color:var(--rd)" onclick="delL('${k}',${id})">تأكيد الحذف؟</button> <button class="s" onclick="D=null;render()">إلغاء</button>`:`<button class="s" onclick="delL('${k}',${id})">🗑</button>`;
+const save=()=>{try{localStorage.setItem("masroufi",JSON.stringify(S))}catch(e){}};
+const f=n=>Math.round(n).toLocaleString("en-US");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const sum=a=>a.reduce((t,e)=>t+e.a,0);
+const mo=(a,m=vm)=>a.filter(e=>cyc(e.d)===m);
+const mname=m=>{const [y,mm]=m.split("-").map(Number),pd=S.pd||27,L=d=>d.toLocaleDateString("ar-SA-u-ca-gregory",{day:"numeric",month:"long"});return "راتب "+new Date(y,mm-1,15).toLocaleDateString("ar-SA-u-ca-gregory",{month:"long",year:"numeric"})+" ("+L(new Date(y,mm-1,pd))+" – "+L(new Date(y,mm,pd-1))+")"};
+const pm=()=>{const [y,m]=vm.split("-").map(Number);const x=new Date(y,m-2,1);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")};
+function shift(d){const [y,m]=vm.split("-").map(Number);const x=new Date(y,m-1+d,1);vm=x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0");render()}
+const nb=()=>`<div class="card"><div class="row"><button class="s" onclick="shift(-1)">›</button><b>${mname(vm)}</b><button class="s" onclick="shift(1)">‹</button></div></div>`;
+function T(m=vm){const fx=m>=S.start?sum(S.fixed):0,dl=sum(mo(S.daily,m)),sv=sum(mo(S.sav,m)),iv=sum(mo(S.inv,m));return{fx,dl,sv,iv,left:S.salary-fx-dl-sv-iv}}
+const today=()=>new Date().toISOString().slice(0,10);
+function home(){const t=T(),now=new Date(),cur=vm===cyc(today());const [y,m]=vm.split("-").map(Number),dl=Math.max(Math.ceil((new Date(y,m,S.pd||27)-now)/864e5),1);
+ return nb()+`<div class="card"><label class="mu">الراتب الأساسي</label><input type="number" inputmode="decimal" value="${S.salary||""}" placeholder="مثال: 8000" onchange="S.salary=+this.value||0;save();render()"><label class="mu">بداية المتابعة (المصروفات الشهرية تنخصم من هذا الشهر)</label><input type="month" value="${S.start}" onchange="S.start=this.value||S.start;save();render()"><label class="mu">يوم نزول الراتب من الشهر</label><input type="number" inputmode="numeric" min="1" max="28" value="${S.pd||27}" onchange="S.pd=Math.min(Math.max(+this.value||27,1),28);save();render()"></div>`+(S.salary?`<div class="card"><div class="mu">المتبقي بعد كل الخصومات</div><div class="big ${t.left<0?"neg":"pos"}">${f(t.left)} ريال</div><div class="bar"><i style="width:${Math.min(Math.max((S.salary-t.left)/S.salary*100,0),100)}%"></i></div>${cur&&t.left>0?`<div class="mu">يمديك تصرف يوميًا حوالي ${f(t.left/dl)} ريال للـ${dl} يوم الباقية.</div>`:""}${[["🏠 مصروفات شهرية",t.fx],["🛒 مصروفات يومية",t.dl],["🏦 ادخار",t.sv],["📈 استثمار",t.iv]].map(r=>`<div class="it"><span>${r[0]}</span><b>${f(r[1])}</b></div>`).join("")}</div>`:`<div class="card mu">ادخل راتبك أول 👆</div>`)}
+function fixed(){const t=sum(S.fixed),p=S.salary?Math.round(t/S.salary*100):0,x=eo("fixed")||{};
+ return `<div class="card"><h2>🏠 المصروفات الشهرية الثابتة</h2><div class="big ${p>50?"neg":""}">${f(t)} ريال</div><div class="mu">${S.salary?`تاكل ${p}% من راتبك${p>50?" ⚠️ مرتفعة":""}. `:""}تنخصم كل شهر تلقائيًا (إيجار، فواتير، تابي، أقساط، اشتراكات).</div></div>
+ <div class="card"><h2>${x.id?"✏️ تعديل بند":"أضف بند"}</h2><input id="fn" value="${esc(x.name||"")}" placeholder="الاسم (إيجار، تابي، قسط جوال...)"><input id="fa" type="number" inputmode="decimal" value="${x.a||""}" placeholder="المبلغ الشهري"><input id="fk" type="number" inputmode="numeric" value="${x.n||""}" placeholder="كم قسط باقي؟ (اتركه فاضي إذا مستمر)"><button onclick="addF()">${x.id?"حفظ التعديل":"إضافة"}</button>${x.id?`<button class="s" style="margin-top:8px" onclick="cancelE()">إلغاء</button>`:""}</div>
+ <div class="card">${S.fixed.length?S.fixed.map(i=>`<div class="it"><div>${esc(i.name)}<div class="mu">${f(i.a)} ريال${i.n>0?" · باقي "+i.n+" قسط":""}</div></div><div>${i.n>0?`<button class="s" onclick="payF(${i.id})">سُدّد</button> `:""}<button class="s" onclick="ed('fixed',${i.id})">✏️</button> ${dl('fixed',i.id)}</div></div>`).join(""):`<div class="mu">ما أضفت بنود.</div>`}</div>`}
+function addF(){const name=fn.value.trim(),a=+fa.value;if(!name||!a)return;const o=eo("fixed");if(o){o.name=name;o.a=a;o.n=+fk.value||0}else S.fixed.push({id:Date.now(),name,a,n:+fk.value||0});E=null;save();render()}
+function payF(id){const i=S.fixed.find(x=>x.id===id);if(!i)return;i.n--;if(i.n<=0)S.fixed=S.fixed.filter(x=>x.id!==id);save();render()}
+function delF(id){S.fixed=S.fixed.filter(x=>x.id!==id);E=null;save();render()}
+function daily(){const ex=mo(S.daily).sort((a,b)=>b.d.localeCompare(a.d)||b.id-a.id),td=sum(S.daily.filter(e=>e.d===today())),x=eo("daily")||{};
+ return nb()+`<div class="card"><h2>${x.id?"✏️ تعديل مصروف":"🛒 مصروف يومي جديد"}</h2><div class="mu">صرفت اليوم: <b>${f(td)}</b> · الشهر: <b>${f(sum(ex))}</b></div>
+ <input id="da" type="number" inputmode="decimal" value="${x.a||""}" placeholder="المبلغ"><select id="dc">${DC.map(c=>`<option${c[0]===x.c?" selected":""}>${c[0]}</option>`).join("")}</select><input id="dn" value="${esc(x.n||"")}" placeholder="ملاحظة (اختياري)"><input id="dd" type="date" value="${x.d||today()}"><button onclick="addD()">${x.id?"حفظ التعديل":"حفظ"}</button>${x.id?`<button class="s" style="margin-top:8px" onclick="cancelE()">إلغاء</button>`:""}</div>
+ <div class="card">${ex.length?ex.map(e=>{const c=DC.find(x=>x[0]===e.c)||DC[7];return `<div class="it"><div>${c[1]} ${esc(e.c)}<div class="mu">${e.d}${e.n?" · "+esc(e.n):""}</div></div><div><b>${f(e.a)}</b> <button class="s" onclick="ed('daily',${e.id})">✏️</button> ${dl('daily',e.id)}</div></div>`}).join(""):`<div class="mu">ما فيه مصروفات هالشهر.</div>`}</div>`}
+function addD(){const a=+da.value;if(!a||a<=0)return;const o=eo("daily");if(o){o.a=a;o.d=dd.value||today();o.c=dc.value;o.n=dn.value}else S.daily.push({id:Date.now(),d:dd.value||today(),c:dc.value,a,n:dn.value});E=null;save();render()}
+function delL(k,id){if(!D||D.k!==k||D.id!==id){D={k,id};render();return}D=null;S[k]=S[k].filter(e=>e.id!==id);E=null;save();render()}
+function ledger(k,title){const ex=mo(S[k]).sort((a,b)=>b.d.localeCompare(a.d)||b.id-a.id),all=sum(S[k]);
+ const goal=k==="sav"&&S.salary?S.salary*S.goal/100:0,mt=sum(ex),x=eo(k)||{};
+ return nb()+`<div class="card"><h2>${title}</h2><div class="mu">هذا الشهر</div><div class="big pos">${f(mt)} ريال</div><div class="mu">الإجمالي المتراكم: <b>${f(all)}</b> ريال</div>${k==="sav"?`<label class="mu" style="display:block;margin-top:8px">هدف الادخار (% من الراتب)</label><input type="number" inputmode="decimal" value="${S.goal}" onchange="S.goal=Math.min(+this.value||0,90);save();render()">${goal?`<div class="bar"><i style="width:${Math.min(mt/goal*100,100)}%"></i></div><div class="mu">الهدف الشهري ${f(goal)} ريال (${Math.round(Math.min(mt/goal*100,999))}%)</div>`:""}`:""}</div>
+ <div class="card"><h2>${x.id?"✏️ تعديل":"إضافة"}</h2><input id="la" type="number" inputmode="decimal" value="${x.a||""}" placeholder="المبلغ"><input id="ln" value="${esc(x.n||"")}" placeholder="ملاحظة (اختياري)"><input id="ld" type="date" value="${x.d||today()}"><button onclick="addL('${k}')">${x.id?"حفظ التعديل":"حفظ"}</button>${x.id?`<button class="s" style="margin-top:8px" onclick="cancelE()">إلغاء</button>`:""}</div>
+ <div class="card">${ex.length?ex.map(e=>`<div class="it"><div>${e.d}${e.n?" · "+esc(e.n):""}</div><div><b>${f(e.a)}</b> <button class="s" onclick="ed('${k}',${e.id})">✏️</button> ${dl(k,e.id)}</div></div>`).join(""):`<div class="mu">لا يوجد شيء هالشهر.</div>`}</div>`}
+function addL(k){const a=+la.value;if(!a||a<=0)return;const o=eo(k);if(o){o.a=a;o.d=ld.value||today();o.n=ln.value}else S[k].push({id:Date.now(),d:ld.value||today(),a,n:ln.value});E=null;save();render()}
+function alloc(){const t=T(),left=Math.max(t.left,0),tot=S.alloc.reduce((a,b)=>a+b,0);
+ return nb()+`<div class="card"><h2>🧮 قسّم الباقي من الراتب</h2><div class="mu">الباقي الحين</div><div class="big ${t.left<0?"neg":"pos"}">${f(t.left)} ريال</div></div>
+ <div class="card">${AL.map((n,i)=>`<div class="row"><b>${n}</b><span class="mu">${f(left*S.alloc[i]/100)} ريال</span></div><input type="number" inputmode="decimal" value="${S.alloc[i]}" onchange="S.alloc[${i}]=+this.value||0;save();render()"><div class="mu" style="margin-top:-6px;margin-bottom:8px">% من الباقي</div>`).join("")}<div class="${tot===100?"pos":"neg"}"><b>المجموع ${tot}% ${tot===100?"✅":"(لازم يكون 100)"}</b></div></div>`}
+function summary(){const t=T(),p=T(pm()),by=DC.map(c=>[c[0],sum(mo(S.daily).filter(e=>e.c===c[0]))]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+ return `مراجعة ${mname(vm)}\nالراتب: ${f(S.salary)}\nمصروفات شهرية: ${f(t.fx)}\nمصروفات يومية: ${f(t.dl)}\nادخار: ${f(t.sv)}\nاستثمار: ${f(t.iv)}\nالمتبقي: ${f(t.left)}\nأكبر الفئات اليومية: ${by.slice(0,4).map(x=>x[0]+" "+f(x[1])).join("، ")||"لا يوجد"}`}
+function review(){const t=T(),p=T(pm()),by=DC.map(c=>[c,sum(mo(S.daily).filter(e=>e.c===c[0]))]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);const sr=S.salary?Math.round((t.sv+t.iv)/S.salary*100):0,ins=[];
+ if(S.salary){ins.push(`نسبة ادخارك واستثمارك ${sr}% من الراتب${sr>=S.goal?" ✅ وصلت هدفك":" وهدفك "+S.goal+"%"}.`);if(t.left<0)ins.push("⚠️ صرفت أكثر من راتبك هالشهر.");if(S.fixed.length&&t.fx/S.salary>.5)ins.push("الالتزامات الشهرية فوق 50% من الراتب، وهي أول شيء يحتاج حل.")}
+ if(by[0])ins.push(`أكبر فئة يومية: ${by[0][0][1]} ${by[0][0][0]} (${Math.round(by[0][1]/t.dl*100)}% من اليومي).`);
+ if(p.dl>0)ins.push(`المصروف اليومي ${t.dl>p.dl?"زاد":"نقص"} ${f(Math.abs(t.dl-p.dl))} ريال عن الشهر الماضي.`);
+ return nb()+`<div class="card"><h2>📝 مراجعة آخر الشهر</h2>${ins.length?ins.map(i=>`<div class="it">${i}</div>`).join(""):`<div class="mu">سجّل مصروفات وراتب عشان تطلع المراجعة.</div>`}</div>
+ <div class="card"><h2>ملاحظاتك</h2><textarea rows="4" placeholder="وش تعلمت؟ وش بتغير الشهر الجاي؟" onchange="S.notes[vm]=this.value;save()">${esc(S.notes[vm]||"")}</textarea></div>
+ <div class="card"><h2>📸 تحليل العمليات البنكية</h2><div class="mu">الصفحة ما تقدر تحلل صور. انسخ الملخص، وأرسله لي في محادثة Claude مع لقطات كشف حسابك، وأحللها لك وأطلع لك وين التسريب.</div><textarea id="sm" rows="8" readonly>${esc(summary())}</textarea><button onclick="cp()">نسخ الملخص</button></div>`}
+function cp(){const e=document.getElementById("sm");e.select();try{navigator.clipboard.writeText(e.value)}catch(x){}try{document.execCommand("copy")}catch(x){}}
+function render(){document.getElementById("v").innerHTML={home,fixed,daily,sav:()=>ledger("sav","🏦 الادخار"),inv:()=>ledger("inv","📈 الاستثمار"),alloc,review}[tab]();document.querySelectorAll("#nv button").forEach(b=>b.classList.toggle("on",b.dataset.t===tab))}
+document.getElementById("nv").innerHTML=TABS.map(t=>`<button data-t="${t[0]}">${t[1]}<br>${t[2]}</button>`).join("");
+document.querySelectorAll("#nv button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;E=null;D=null;render();scrollTo(0,0)});
+render();
+</script>
+</body>
+</html>
